@@ -40,7 +40,7 @@
   <a href="#featured-builds">Featured Builds</a> •
   <a href="#hardware-engineering">Hardware Engineering</a> •
   <a href="#tech-stack">Tech Stack</a> •
-  <a href="#github-telemetry">GitHub Telemetry</a> •
+  <a href="#github-analytics">GitHub Analytics</a> •
   <a href="#achievements">Achievements</a> •
   <a href="#open-to-collaborate">Open To Collaborate</a>
 </p>
