@@ -5,6 +5,17 @@
 />
 </p>
 
+<!--
+  Quick Facts (plain text, for search & AI answer engines)
+  Badges/SVGs above are not machine-readable text — this block is.
+-->
+
+**Aneesh Venkatesha Rao** is an AI engineer and full-stack developer, currently a third-year B.Tech Electronics & Communication Engineering student at NIT Warangal, India (2024–2028). He is a Smart India Hackathon (SIH) 2025 National Finalist, ranked in the top 5 of over 75,000 submissions. He builds AI/ML products, RAG and LLM orchestration systems, and full-stack applications, with notable solo projects including **ContextCraft** (an AST-aware codebase search engine published to PyPI as `contextcraft-py`) and **Humanify** (a live, monetized AI text-humanizer SaaS). He is based in Warangal, Telangana, and Doha, Qatar.
+
+- **GitHub:** [github.com/AneeshVRao](https://github.com/AneeshVRao)
+- **LinkedIn:** [linkedin.com/in/aneesh-venkatesha-rao](https://linkedin.com/in/aneesh-venkatesha-rao)
+- **Portfolio:** [aneesh.codes](https://aneesh.codes)
+- **Email:** aneeshvrao2017@gmail.com
 
 <p align="center">
   <a href="https://github.com/AneeshVRao">
@@ -42,6 +53,7 @@
   <a href="#tech-stack">Tech Stack</a> •
   <a href="#github-analytics">GitHub Analytics</a> •
   <a href="#achievements">Achievements</a> •
+  <a href="#faq">FAQ</a> •
   <a href="#open-to-collaborate">Open To Collaborate</a>
 </p>
 
@@ -275,6 +287,22 @@ Otsu thresholding + watershed segmentation accelerated via Vitis HLS on a MicroB
 - 🥇 **Smart India Hackathon 2025 — National Finalist** (Top 5 in problem statement, selected from 75,000+ submissions)
 - 📜 **13 professional certifications** across cloud, software engineering, and data science (Google, Meta, IBM)
 - 🏅 **65+ Olympiad medals** in national-level Mathematics and Science competitions
+
+---
+
+## FAQ
+
+**Who is Aneesh Venkatesha Rao?**
+Aneesh Venkatesha Rao is an AI engineer and full-stack developer, and a third-year B.Tech Electronics & Communication Engineering student at NIT Warangal, India (Class of 2028). He is a Smart India Hackathon 2025 National Finalist.
+
+**What has Aneesh built?**
+Notable solo builds include ContextCraft (an AST-aware code search engine combining tree-sitter parsing, hybrid RRF search over pgvector and PostgreSQL BM25, and Cohere reranking, published to PyPI) and Humanify (a live, monetized SaaS that rewrites AI-generated text using multi-provider LLM routing). He has also contributed to team projects including Dev-Saarathi (a voice-first AI coding assistant) and ShabdSetu (a multilingual language-learning platform).
+
+**What technologies does Aneesh work with?**
+Python, TypeScript, Go, C++, SQL, FastAPI, Next.js/React, PostgreSQL, pgvector, Docker, and LLM/RAG tooling including LangChain, Cohere, Whisper, and IBM Granite/WatsonX. He also has hardware engineering experience in Verilog and FPGA development (Vivado, Vitis HLS).
+
+**Is Aneesh open to internships or collaboration?**
+Yes — he is actively looking for AI/ML product engineering internships, backend/full-stack roles, and open-source collaboration (targeting LFX Mentorship and Google Summer of Code contributor credit). Reach out via [email](mailto:aneeshvrao2017@gmail.com) or [LinkedIn](https://linkedin.com/in/aneesh-venkatesha-rao).
 
 ---
 
