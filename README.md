@@ -5,17 +5,6 @@
 />
 </p>
 
-<!--
-  Quick Facts (plain text, for search & AI answer engines)
-  Badges/SVGs above are not machine-readable text — this block is.
--->
-
-**Aneesh Venkatesha Rao** is an AI engineer and full-stack developer, currently a third-year B.Tech Electronics & Communication Engineering student at NIT Warangal, India (2024–2028). He is a Smart India Hackathon (SIH) 2025 National Finalist, ranked in the top 5 of over 75,000 submissions. He builds AI/ML products, RAG and LLM orchestration systems, and full-stack applications, with notable solo projects including **ContextCraft** (an AST-aware codebase search engine published to PyPI as `contextcraft-py`) and **Humanify** (a live, monetized AI text-humanizer SaaS). He is based in Warangal, Telangana, and Doha, Qatar.
-
-- **GitHub:** [github.com/AneeshVRao](https://github.com/AneeshVRao)
-- **LinkedIn:** [linkedin.com/in/aneesh-venkatesha-rao](https://linkedin.com/in/aneesh-venkatesha-rao)
-- **Portfolio:** [aneesh.codes](https://aneesh.codes)
-- **Email:** aneeshvrao2017@gmail.com
 
 <p align="center">
   <a href="https://github.com/AneeshVRao">
