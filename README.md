@@ -31,7 +31,7 @@
 </p>
 
 <p align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&amp;weight=500&amp;size=18&amp;duration=2800&amp;pause=950&amp;color=A78BFA&amp;center=true&amp;vCenter=true&amp;width=950&amp;lines=Designing+AI-native+products+with+production-grade+engineering;Building+full-stack+systems+focused+on+speed%2C+quality%2C+and+scale;Currently+shipping+Stratos+for+the+IBM+AI+Builders+Challenge" alt="Animated summary of engineering focus" />
+  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&amp;weight=500&amp;size=18&amp;duration=2800&amp;pause=950&amp;color=A78BFA&amp;center=true&amp;vCenter=true&amp;width=950&amp;lines=Designing+AI-native+products+with+production-grade+engineering;Building+full-stack+systems+focused+on+speed%2C+quality%2C+and+scale;Currently+porting+Uktam.ai+to+iOS+and+building+RiskMesh" alt="Animated summary of engineering focus" />
 </p>
 
 <p align="center">
@@ -64,8 +64,8 @@ $ focus --areas
 - Human-in-the-loop developer tooling
 
 $ currently
-Shipping Stratos for the IBM AI Builders Challenge, while building toward
-open-source contributor credit (LFX Mentorship / GSoC).
+Porting Uktam.ai to iOS, building RiskMesh for the Razorpay AI Buildathon,
+and working toward open-source contributor credit (LFX Mentorship / GSoC).
 ```
 
 I enjoy bridging research-minded experimentation with production-ready software.
@@ -76,16 +76,16 @@ My approach combines **AI/ML capability**, **backend rigor**, and **clean fronte
 ## Currently Building
 
 <p>
-  <img src="https://img.shields.io/badge/IN_PROGRESS-Stratos-F97316?style=for-the-badge&amp;logo=ibm&amp;logoColor=white" alt="Currently building Stratos" />
+  <img src="https://img.shields.io/badge/IN_PROGRESS-Uktam.ai-10B981?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Currently building Uktam.ai iOS" />
 </p>
 
-**Stratos — "Football, Understood"**
+**Uktam.ai — Offline Indic speech-to-speech translation**
 
-An IBM AI Builders Challenge submission (due June 30, 2026) spanning two tracks: a tactical decision explainer and a multilingual fan companion. Built on **IBM Granite / WatsonX**, **Docling**, **Langflow**, and **Context Forge**, with a **D3.js** frontend backed by a stateless, per-call backend.
+Co-founded app for offline, on-device speech translation across Hindi, Kannada, Tamil, and Telugu. Android app is live; currently leading the iOS port (SwiftUI) alongside website ownership and Android QA/testing.
 
-**Tech:** IBM Granite, WatsonX, Docling, Langflow, Context Forge, D3.js
+**Tech:** Sherpa-ONNX, llama.cpp, Sarvam Translate, SwiftUI
 
-🔗 **Repository:** <!-- add repository link here once public -->
+🔗 **Website:** [uktam-web.vercel.app](https://uktam-web.vercel.app/) · **Google Play:** [Uktam.ai](https://play.google.com/store/apps/details?id=ai.uktam)
 
 ---
 
@@ -103,6 +103,33 @@ An IBM AI Builders Challenge submission (due June 30, 2026) spanning two tracks:
 - **Tech:** Python, FastAPI, PostgreSQL, pgvector, tree-sitter, Cohere, Next.js, Docker
 
 🔗 **Repository:** [github.com/AneeshVRao/ContextCraft](https://github.com/AneeshVRao/ContextCraft)
+
+</details>
+
+<details>
+  <summary><strong>RiskMesh</strong> · Coordinated payment abuse-ring detection &#160;<img src="https://img.shields.io/badge/Solo_Build-8B5CF6?style=flat-square" alt="Solo build" /></summary>
+  <br />
+
+- Built for the **Razorpay AI Buildathon** (Track 02: AI Risk Manager) — graph/relationship-based detection of coordinated fraud rings, not just single bad actors
+- Designed a tiered architecture: deterministic baseline → XGBoost → GNN stretch goal, with ring-level leakage-safe evaluation and a false-positive cost model
+- Shipped Tier 0 end-to-end: config, synthetic ring/hard-negative generators, graph hygiene checks, deterministic scorer, chronological ring-level split, integrity reporting, and a full evaluation runner
+- Caught and resolved two real signal bugs pre-ML: an inverted `ip_concentration` direction and a flawed `temporal_burst` signal, both fixed and tagged before building on top of them
+- **Tech:** Python, XGBoost, graph-based feature engineering
+
+🔗 **Repository:** [github.com/AneeshVRao/RiskMesh](https://github.com/AneeshVRao/RiskMesh)
+
+</details>
+
+<details>
+  <summary><strong>Stratos</strong> · "Football, Understood" — tactical AI explainer &#160;<img src="https://img.shields.io/badge/Team_Project-F59E0B?style=flat-square" alt="Team project" /></summary>
+  <br />
+
+- Built for the **IBM AI Builders Challenge** — spans two tracks: a football tactical decision explainer and a multilingual fan chat companion
+- Built on **IBM Granite / WatsonX**, **Docling**, and **Langflow**, with a **Context Forge**-backed retrieval layer
+- Frontend built in **D3.js** for tactical visualizations, backed by a stateless, per-call backend
+- **Tech:** IBM Granite, WatsonX, Docling, Langflow, Context Forge, D3.js
+
+🔗 **Repository:** [github.com/ashb155/fifa-ibm](https://github.com/ashb155/fifa-ibm) <sub>(team repo, hosted under collaborator's account)</sub>
 
 </details>
 
@@ -155,7 +182,7 @@ An IBM AI Builders Challenge submission (due June 30, 2026) spanning two tracks:
 - Implemented active health checks (periodic probing) and passive health checks (live-traffic failure detection) to pull unhealthy backends out of rotation automatically
 - **Tech:** Go, net/http
 
-🔗 **Repository:** <!-- add repository link here -->
+🔗 **Repository:** [github.com/AneeshVRao/Nexus](https://github.com/AneeshVRao/Nexus)
 
 </details>
 
@@ -220,11 +247,11 @@ Otsu thresholding + watershed segmentation accelerated via Vitis HLS on a MicroB
 
 ## Engineering Priorities
 
-- Build for **clarity**, then optimize for **scale**
-- Treat performance as a core product feature
-- Keep architecture modular and maintainable
-- Use AI where it delivers measurable utility
-- Design developer experiences that reduce friction
+- **Ship, don't just prototype** — Humanify runs live billing, Uktam.ai is on the Play Store; production behavior over demo behavior
+- **Measure before claiming** — ContextCraft's 80% hit rate and Stratos's speedup numbers come from actual benchmarks, not estimates
+- **Catch bugs before they compound** — found and fixed two inverted scoring signals in RiskMesh before building ML on top of them
+- **Build for underserved languages** — Uktam.ai and ShabdSetu both target Indic-language users most AI tooling ignores
+- **Keep retrieval and reasoning systems explainable** — RAG pipelines and rerankers should be debuggable, not black boxes
 
 ---
 
@@ -285,7 +312,10 @@ Otsu thresholding + watershed segmentation accelerated via Vitis HLS on a MicroB
 Aneesh Venkatesha Rao is an AI engineer and full-stack developer, and a third-year B.Tech Electronics & Communication Engineering student at NIT Warangal, India (Class of 2028). He is a Smart India Hackathon 2025 National Finalist.
 
 **What has Aneesh built?**
-Notable solo builds include ContextCraft (an AST-aware code search engine combining tree-sitter parsing, hybrid RRF search over pgvector and PostgreSQL BM25, and Cohere reranking, published to PyPI) and Humanify (a live, monetized SaaS that rewrites AI-generated text using multi-provider LLM routing). He has also contributed to team projects including Dev-Saarathi (a voice-first AI coding assistant) and ShabdSetu (a multilingual language-learning platform).
+Notable solo builds include ContextCraft (an AST-aware code search engine combining tree-sitter parsing, hybrid RRF search over pgvector and PostgreSQL BM25, and Cohere reranking, published to PyPI), RiskMesh (a graph-based fraud-ring detection system built for the Razorpay AI Buildathon), and Humanify (a live, monetized SaaS that rewrites AI-generated text using multi-provider LLM routing). He co-founded Uktam.ai, an offline on-device speech translation app for Indic languages, live on Android with an iOS port in progress. He has also contributed to team projects including Stratos (a football tactical AI explainer for the IBM AI Builders Challenge), Dev-Saarathi (a voice-first AI coding assistant), and ShabdSetu (a multilingual language-learning platform).
+
+**Does Aneesh have any live, user-facing products?**
+Yes — two. Humanify is a monetized SaaS with a paid subscription tier and live billing. Uktam.ai is a published Android app on the Google Play Store, with an iOS port underway.
 
 **What technologies does Aneesh work with?**
 Python, TypeScript, Go, C++, SQL, FastAPI, Next.js/React, PostgreSQL, pgvector, Docker, and LLM/RAG tooling including LangChain, Cohere, Whisper, and IBM Granite/WatsonX. He also has hardware engineering experience in Verilog and FPGA development (Vivado, Vitis HLS).
