@@ -71,16 +71,42 @@ def frame(w, h, label_l="", label_r="", dot=True):
     return "".join(out)
 
 
-def speech_wave(x0, x1, yc, amp, seed=1.0, n=1400):
-    """A speech-like burst: carrier with syllable envelopes."""
+def loop_wave(length, yc, amp, bursts=3, seed=0.0, n=900):
+    """One seamless period of a speech-like signal over `length` px; tile it twice and scroll."""
     pts = []
     for i in range(n + 1):
         u = i / n
-        x = x0 + (x1 - x0) * u
-        env = (max(0, math.sin(math.pi * (u * 5.2 + 0.1 * seed))) ** 1.2) * (0.35 + 0.65 * abs(math.sin(u * 7.3 + seed)))
-        y = env * (math.sin(u * 520 + seed) * 0.6 + math.sin(u * 311 + 2 * seed) * 0.4)
-        pts.append(f"{x:.1f},{yc - amp * y:.1f}")
-    return "M" + " L".join(pts)
+        env = abs(math.sin(math.pi * bursts * u)) ** 1.6 * (0.45 + 0.55 * abs(math.sin(2 * math.pi * 2 * u + seed)))
+        y = env * (0.6 * math.sin(2 * math.pi * 90 * u + seed) + 0.4 * math.sin(2 * math.pi * 57 * u + 2 * seed))
+        pts.append((length * u, yc - amp * y))
+    return pts
+
+
+def wave_path(pts, dx=0):
+    return "M" + " L".join(f"{x + dx:.1f},{y:.1f}" for x, y in pts)
+
+
+def scrolling_trace(clip_id, x0, x1, yc, amp, color, secs, bursts=3, seed=0.0):
+    """A trace that scrolls left forever inside [x0, x1]."""
+    L = x1 - x0
+    pts = loop_wave(L, yc, amp, bursts, seed)
+    d = wave_path(pts, x0) + " " + wave_path(pts, x0 + L).replace("M", "L", 1)
+    anim = "" if PREVIEW else (f'<animateTransform attributeName="transform" type="translate" '
+                               f'from="0 0" to="{-L:.1f} 0" dur="{secs}s" repeatCount="indefinite"/>')
+    return (f'<clipPath id="{clip_id}"><rect x="{x0}" y="{yc-amp-10}" width="{L}" height="{2*amp+20}"/></clipPath>'
+            f'<g clip-path="url(#{clip_id})"><g>'
+            f'<path d="{d}" fill="none" stroke="{color}" stroke-opacity=".16" stroke-width="5"/>'
+            f'<path d="{d}" fill="none" stroke="{color}" stroke-width="1.6" filter="url(#glow)"/>'
+            f'{anim}</g></g>')
+
+
+# character width budget: GitHub renders these with whatever monospace the viewer has,
+# and some are wider than the preview font, so size everything for 0.66em per character.
+CW = 0.66
+
+
+def text_w(s, size):
+    return len(s) * size * CW
 
 
 def wrap(s, width):
@@ -100,8 +126,6 @@ def wrap(s, width):
 def header():
     w, h = W, 360
     css = """
-.sweep{stroke-dasharray:2400;stroke-dashoffset:2400;animation:sweep 3.2s ease-out .3s forwards}
-@keyframes sweep{to{stroke-dashoffset:0}}
 .d1{animation-delay:.2s}.d2{animation-delay:.5s}.d3{animation-delay:.8s}.d4{animation-delay:1.1s}.d5{animation-delay:1.4s}
 """
     b = [frame(w, h, "CH1 · 48 kHz · NODE: NIT-WARANGAL", "SIGNAL LOCKED")]
@@ -111,21 +135,19 @@ def header():
     b.append(t(44, 118, "ANEESH VENKATESHA RAO", 36, CH1, "bold",
                extra='filter="url(#glow)" letter-spacing="2" class="fade d2"'))
     lines = [
-        ("ECE @ NIT Warangal '28 · AI/ML, full-stack and hardware", "d3"),
-        ("co-founder, Uktam.ai: offline voice translation for India", "d4"),
-        ("open to SWE and AI/ML internships, 2027", "d5"),
+        ("ECE student at NIT Warangal, class of 2028", "d3"),
+        ("co-founder of Uktam.ai, offline voice translation for India", "d4"),
+        ("looking for SWE and AI/ML internships in 2027", "d5"),
     ]
     for i, (s, d) in enumerate(lines):
         y = 152 + i * 24
         b.append(f'<g class="fade {d}">{t(44, y, ">>", 14, CH2)}{t(72, y, s, 14, TEXT)}</g>')
     b.append(f'<rect x="44" y="{152 + 3*24 - 13}" width="9" height="16" fill="{CH1}" class="blink"/>')
-    # trace
-    path = speech_wave(30, w - 30, h - 92, 52, seed=1.3)
-    b.append(f'<path d="{path}" fill="none" stroke="{CH1}" stroke-opacity=".18" stroke-width="5"/>')
-    b.append(f'<path d="{path}" fill="none" stroke="{CH1}" stroke-width="1.6" filter="url(#glow)" class="sweep"/>')
+    # trace: scrolls forever
+    b.append(scrolling_trace("hclip", 20, w - 20, h - 92, 50, CH1, 9, bursts=3, seed=1.3))
     # measurement bar
     b.append(f'<line x1="1" y1="{h-30}" x2="{w-1}" y2="{h-30}" stroke="{GRID_MAJOR}"/>')
-    b.append(t(18, h - 11, "ASR → translate → TTS · all on-device", 11, MUTED, extra='letter-spacing="1"'))
+    b.append(t(18, h - 11, "speech in, translation out, all on the phone", 11, MUTED, extra='letter-spacing="1"'))
     b.append(t(w - 18, h - 11, "TRIG ▲ CH1", 11, CH2, anchor="end", extra='letter-spacing="1"'))
     save("header", w, h, "".join(b), css)
 
@@ -166,9 +188,9 @@ def links():
 
 # ─────────────────────────── READOUTS ───────────────────────────
 READOUTS = [
-    ("UKTAM.AI", "9 langs", "72 pairs · 0 network calls"),
+    ("UKTAM.AI", "9 langs", "72 pairs, fully offline"),
     ("YC × SYMPHONY", "Top 50", "of 2,000+ voice AI entries"),
-    ("SIH 2025", "1 / 1,360", "Grand Finale teams"),
+    ("SIH 2025", "1 / 1,360", "finalist teams"),
     ("CONTEXTCRAFT", "80% hit", "at 3.88 s P50 latency"),
 ]
 
@@ -181,7 +203,7 @@ def readouts():
     for i, (lab, val, sub) in enumerate(READOUTS):
         x = 20 + i * cw
         col = CH1 if i % 2 == 0 else CH2
-        b.append(f'<g class="fade" style="animation-delay:{.15*i:.2f}s">')
+        b.append('<g>')
         if i:
             b.append(f'<line x1="{x}" y1="22" x2="{x}" y2="{h-22}" stroke="{GRID_MAJOR}" stroke-dasharray="2 3"/>')
         b.append(t(x + 16, 38, lab, 11, MUTED, extra='letter-spacing="1.5"'))
@@ -194,28 +216,38 @@ def readouts():
 # ─────────────────────────── PROJECT CARDS ───────────────────────────
 CARDS = [
     ("uktam", "Uktam.ai", "LIVE ON GOOGLE PLAY", 2,
-     "Real-time speech-to-speech translation between 9 Indian languages, running fully on the phone. Works with no internet. I co-founded it, built the website and own Android QA; now porting to iOS.",
+     "Translates speech between 9 Indian languages entirely on the phone, so it works without internet. I co-founded it, built the website, run Android QA and am porting it to iOS.",
      "Sherpa-ONNX · llama.cpp · Android · SwiftUI"),
     ("contextcraft", "ContextCraft", "ON PYPI · SOLO", 1,
-     "Code search that understands structure: tree-sitter chunks, pgvector + BM25 fused with RRF, Cohere reranking and 1-hop dependency expansion. 80% hit rate at 3.88 s P50.",
+     "A code search engine I built alone. It splits code by function with tree-sitter, mixes vector and keyword search, then reranks. 80% hit rate at 3.88 s P50.",
      "Python · FastAPI · PostgreSQL · Next.js"),
-    ("riskmesh", "RiskMesh", "RAZORPAY AI BUILDATHON", 2,
-     "Finds coordinated payment-abuse rings and hands them to an analyst. Graph features, XGBoost and GraphSAGE, scored on a benchmark built so labels never leak.",
-     "Python · FastAPI · XGBoost · React"),
     ("humanify", "Humanify", "LIVE SAAS", 1,
-     "Rewrites AI-generated text so it reads naturally. Shipped with auth, a paid Pro tier through Razorpay, and a test suite.",
+     "Rewrites AI-generated text so it sounds like a person wrote it. Live, with sign-in and a paid Pro plan through Razorpay.",
      "Next.js · TypeScript · Supabase · Razorpay"),
-    ("hearing-aid", "Real-Time Hearing Aid", "DSP LAB · TI C6748", 1,
-     "48 kHz hearing aid with a 5-band multirate filter bank and an FFT-256 overlap-add mode. Board output matches the Python reference within 2e-5, at 10.5% CPU.",
+    ("riskmesh", "RiskMesh", "RAZORPAY AI BUILDATHON", 2,
+     "Spots groups of accounts working together to abuse payments and passes them to an analyst. Uses graph features, XGBoost and GraphSAGE on a benchmark where labels can't leak.",
+     "Python · FastAPI · XGBoost · React"),
+    ("shabdsetu", "ShabdSetu", "SIH 2025 FINALIST", 2,
+     "A language learning app for 10+ Indian languages, built by our team of six. It uses IndicTrans2 and Whisper, scores your pronunciation as you speak, and answers most requests in under 50 ms.",
+     "Next.js · FastAPI · IndicTrans2 · Whisper"),
+    ("dev-saarathi", "Dev-Saarathi", "VS CODE · TEAM PROJECT", 1,
+     "A VS Code extension that answers coding questions in 11 Indian languages, typed or spoken. It reads your open file, pulls context with RAG and can drop the code it writes into the editor.",
+     "TypeScript · AWS Bedrock · Transcribe · Lambda"),
+    ("hearing-aid", "Real-Time Hearing Aid", "DSP LAB · TEAM OF 3", 1,
+     "A 48 kHz hearing aid on a TI C6748 board with two modes: a 5-band filter bank and FFT overlap-add. Output matches the Python reference within 2e-5 at 10.5% CPU.",
      "C · Code Composer Studio · Python · MATLAB"),
-    ("bayesian-imc", "Bayesian IMC Core", "DCD LAB · VERILOG", 2,
-     "In-memory Bayesian inference in RTL: SRAM weight lookup, LFSR sampling and a Kogge-Stone popcount, giving an 8-sample posterior mean and a confidence score.",
+    ("bayesian-imc", "Bayesian IMC Core", "DCD LAB · TEAM OF 3", 2,
+     "Bayesian inference inside memory, in Verilog. SRAM weights, LFSR sampling and a Kogge-Stone popcount give an 8-sample mean and a confidence score.",
      "Verilog · Xilinx Vivado"),
 ]
 
 
+# cards that link somewhere public (ShabdSetu's repo is private)
+LINKED = {"uktam", "contextcraft", "humanify", "riskmesh", "dev-saarathi", "hearing-aid", "bayesian-imc"}
+
+
 def cards():
-    w, h = 415, 232
+    w, h = 415, 236
     for key, title, tag, ch, desc, tech in CARDS:
         col = CH1 if ch == 1 else CH2
         b = [f'<rect x="4" y="4" width="{w-12}" height="{h-12}" rx="9" fill="{BG}"/>',
@@ -223,11 +255,14 @@ def cards():
              f'<rect x="4.5" y="4.5" width="{w-13}" height="{h-13}" rx="9" fill="none" stroke="{GRID_MAJOR}"/>',
              f'<path d="M4.5 40 V13.5 Q4.5 4.5 13.5 4.5 H40" fill="none" stroke="{col}" stroke-width="2"/>',
              t(24, 40, title, 19, col, "bold", extra='filter="url(#glow)"'),
-             t(w - 28, 40, "↗", 17, col, anchor="end")]
-        tw = len(tag) * 7.0 + 20
+             t(w - 28, 40, "↗" if key in LINKED else "", 17, col, anchor="end")]
+        tw = text_w(tag, 11) + 24
         b.append(f'<rect x="24" y="52" width="{tw:.0f}" height="22" rx="3" fill="none" stroke="{col}" stroke-opacity=".7"/>')
         b.append(t(34, 67, tag, 11, col, extra='letter-spacing="1.2"'))
-        for i, line in enumerate(wrap(desc, 52)[:5]):
+        per_line = int((w - 24 - 30) / (12.5 * CW))
+        lines = wrap(desc, per_line)
+        assert len(lines) <= 5, (key, len(lines))
+        for i, line in enumerate(lines):
             b.append(t(24, 98 + i * 19, line, 12.5, TEXT))
         b.append(f'<line x1="24" y1="{h-44}" x2="{w-28}" y2="{h-44}" stroke="{GRID_MAJOR}" stroke-dasharray="2 3"/>')
         b.append(t(24, h - 22, tech, 11.5, MUTED))
@@ -256,21 +291,20 @@ def stack():
         b.append(t(118, y + 20, "›", 14, col))
         x = 138
         for it in items:
-            bw = len(it) * 7.6 + 22
+            bw = text_w(it, 12.5) + 22
             b.append(f'<rect x="{x}" y="{y+3}" width="{bw:.0f}" height="26" rx="4" fill="{PANEL}" stroke="{col}" stroke-opacity=".55"/>')
             b.append(t(x + bw / 2, y + 21, it, 12.5, TEXT, anchor="middle"))
-            x += bw + 8
+            x += bw + 10
     save("stack", w, h, "".join(b))
 
 
 # ─────────────────────────── FOOTER ───────────────────────────
 def footer():
     w, h = W, 110
-    css = ".flat{stroke-dasharray:900;stroke-dashoffset:900;animation:sweep 2.4s ease-out forwards}@keyframes sweep{to{stroke-dashoffset:0}}"
-    path = speech_wave(30, w * 0.55, 62, 22, seed=2.1, n=220)
+    css = ""
     b = [frame(w, h),
-         f'<path d="{path}" fill="none" stroke="{CH2}" stroke-width="1.4" filter="url(#glow)" class="flat"/>',
-         f'<line x1="{w*0.55:.0f}" y1="62" x2="{w-30}" y2="62" stroke="{CH2}" stroke-width="1.4" stroke-opacity=".8"/>',
+         scrolling_trace("fclip", 24, 440, 62, 22, CH2, 7, bursts=2, seed=2.1),
+         f'<line x1="440" y1="62" x2="{w-30}" y2="62" stroke="{CH2}" stroke-width="1.4" stroke-opacity=".8"/>',
          t(w - 30, 40, "your voice shouldn't depend on a signal", 13, TEXT, anchor="end"),
          t(w - 30, 92, "END OF TRANSMISSION", 11, MUTED, anchor="end", extra='letter-spacing="2"')]
     save("footer", w, h, "".join(b), css)
