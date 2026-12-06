@@ -1,0 +1,289 @@
+"""Generates the SVG panels for the AneeshVRao profile README.
+
+Theme: a two-channel oscilloscope. CH1 (green) is the main trace, CH2 (amber) is the accent.
+Edit the content blocks below, run `python tools/gen_assets.py` from the repo root,
+then commit the files in ./assets.
+"""
+import math
+import os
+from xml.sax.saxutils import escape as esc
+
+OUT = "assets"
+W = 830
+
+BG = "#050b08"
+PANEL = "#08130e"
+GRID = "#123323"
+GRID_MAJOR = "#1d4a33"
+CH1 = "#3dff8f"      # green phosphor
+CH1_DIM = "#1f9c57"
+CH2 = "#ffb547"      # amber
+TEXT = "#d8f5e4"
+MUTED = "#6f9a82"
+FONT = "'JetBrains Mono','Fira Code','Cascadia Code',Consolas,'DejaVu Sans Mono',monospace"
+
+BASE_CSS = """
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.blink{animation:blink 1.1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+.pulse{animation:pulse 2.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.35}}
+.fade{opacity:0;animation:fade .6s ease forwards}@keyframes fade{to{opacity:1}}
+"""
+
+DEFS = f"""<defs>
+<pattern id="minor" width="16.6" height="16.6" patternUnits="userSpaceOnUse"><path d="M16.6 0H0V16.6" fill="none" stroke="{GRID}" stroke-width="1" stroke-opacity=".55"/></pattern>
+<filter id="glow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<linearGradient id="vign" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>
+</defs>"""
+
+
+PREVIEW = os.environ.get("PREVIEW") == "1"   # static render for previews (no animation)
+
+
+def save(name, w, h, body, css=""):
+    if PREVIEW:
+        css, base = "", ""
+    else:
+        base = BASE_CSS
+    os.makedirs(os.path.dirname(f"{OUT}/{name}") or OUT, exist_ok=True)
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
+           f'font-family="{FONT}"><style>{base}{css}</style>{DEFS}{body}</svg>')
+    with open(f"{OUT}/{name}.svg", "w", encoding="utf-8") as f:
+        f.write(svg)
+
+
+def t(x, y, s, size=14, fill=TEXT, weight="normal", anchor="start", extra=""):
+    return (f'<text x="{x}" y="{y}" font-size="{size}" fill="{fill}" font-weight="{weight}" '
+            f'text-anchor="{anchor}" {extra}>{esc(s)}</text>')
+
+
+def frame(w, h, label_l="", label_r="", dot=True):
+    """Scope bezel: panel, minor grid, top status bar, corner ticks."""
+    out = [f'<rect width="{w}" height="{h}" rx="10" fill="{BG}"/>',
+           f'<rect x="1" y="1" width="{w-2}" height="{h-2}" rx="10" fill="url(#minor)"/>',
+           f'<rect x="0.5" y="0.5" width="{w-1}" height="{h-1}" rx="10" fill="none" stroke="{GRID_MAJOR}"/>']
+    if label_l or label_r:
+        out.append(f'<rect x="1" y="1" width="{w-2}" height="30" rx="9" fill="{PANEL}"/>')
+        out.append(f'<line x1="1" y1="31" x2="{w-1}" y2="31" stroke="{GRID_MAJOR}"/>')
+        out.append(t(18, 21, label_l, 11, MUTED, extra='letter-spacing="1.5"'))
+        if dot:
+            out.append(f'<circle cx="{w-18-len(label_r)*7.1-14}" cy="16" r="4" fill="{CH1}" class="pulse"/>')
+        out.append(t(w - 18, 21, label_r, 11, MUTED, anchor="end", extra='letter-spacing="1.5"'))
+    return "".join(out)
+
+
+def speech_wave(x0, x1, yc, amp, seed=1.0, n=1400):
+    """A speech-like burst: carrier with syllable envelopes."""
+    pts = []
+    for i in range(n + 1):
+        u = i / n
+        x = x0 + (x1 - x0) * u
+        env = (max(0, math.sin(math.pi * (u * 5.2 + 0.1 * seed))) ** 1.2) * (0.35 + 0.65 * abs(math.sin(u * 7.3 + seed)))
+        y = env * (math.sin(u * 520 + seed) * 0.6 + math.sin(u * 311 + 2 * seed) * 0.4)
+        pts.append(f"{x:.1f},{yc - amp * y:.1f}")
+    return "M" + " L".join(pts)
+
+
+def wrap(s, width):
+    words, lines, cur = s.split(), [], ""
+    for w_ in words:
+        if len(cur) + len(w_) + (1 if cur else 0) > width:
+            lines.append(cur)
+            cur = w_
+        else:
+            cur = f"{cur} {w_}" if cur else w_
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+# ─────────────────────────── HEADER ───────────────────────────
+def header():
+    w, h = W, 360
+    css = """
+.sweep{stroke-dasharray:2400;stroke-dashoffset:2400;animation:sweep 3.2s ease-out .3s forwards}
+@keyframes sweep{to{stroke-dashoffset:0}}
+.d1{animation-delay:.2s}.d2{animation-delay:.5s}.d3{animation-delay:.8s}.d4{animation-delay:1.1s}.d5{animation-delay:1.4s}
+"""
+    b = [frame(w, h, "CH1 · 48 kHz · NODE: NIT-WARANGAL", "SIGNAL LOCKED")]
+    # centre graticule
+    b.append(f'<line x1="1" y1="{h-92}" x2="{w-1}" y2="{h-92}" stroke="{GRID_MAJOR}" stroke-dasharray="2 4"/>')
+    b.append(t(44, 72, "$ whoami", 13, CH1_DIM, extra='class="fade d1"'))
+    b.append(t(44, 118, "ANEESH VENKATESHA RAO", 36, CH1, "bold",
+               extra='filter="url(#glow)" letter-spacing="2" class="fade d2"'))
+    lines = [
+        ("ECE @ NIT Warangal '28 · AI/ML, full-stack and hardware", "d3"),
+        ("co-founder, Uktam.ai: offline voice translation for India", "d4"),
+        ("open to SWE and AI/ML internships, 2027", "d5"),
+    ]
+    for i, (s, d) in enumerate(lines):
+        y = 152 + i * 24
+        b.append(f'<g class="fade {d}">{t(44, y, ">>", 14, CH2)}{t(72, y, s, 14, TEXT)}</g>')
+    b.append(f'<rect x="44" y="{152 + 3*24 - 13}" width="9" height="16" fill="{CH1}" class="blink"/>')
+    # trace
+    path = speech_wave(30, w - 30, h - 92, 52, seed=1.3)
+    b.append(f'<path d="{path}" fill="none" stroke="{CH1}" stroke-opacity=".18" stroke-width="5"/>')
+    b.append(f'<path d="{path}" fill="none" stroke="{CH1}" stroke-width="1.6" filter="url(#glow)" class="sweep"/>')
+    # measurement bar
+    b.append(f'<line x1="1" y1="{h-30}" x2="{w-1}" y2="{h-30}" stroke="{GRID_MAJOR}"/>')
+    b.append(t(18, h - 11, "ASR → translate → TTS · all on-device", 11, MUTED, extra='letter-spacing="1"'))
+    b.append(t(w - 18, h - 11, "TRIG ▲ CH1", 11, CH2, anchor="end", extra='letter-spacing="1"'))
+    save("header", w, h, "".join(b), css)
+
+
+# ─────────────────────────── SECTION TITLES ───────────────────────────
+def section(name, title, ch, idx):
+    w, h = W, 56
+    col = CH1 if ch == 1 else CH2
+    b = [f'<rect width="{w}" height="{h}" rx="8" fill="{BG}"/>',
+         f'<rect x="14" y="16" width="40" height="22" rx="3" fill="{col}"/>',
+         t(34, 32, f"CH{ch}", 12, BG, "bold", anchor="middle"),
+         t(68, 33, title, 20, TEXT, "bold"),
+         f'<line x1="14" y1="47" x2="{w-14}" y2="47" stroke="{GRID_MAJOR}"/>',
+         f'<line x1="14" y1="47" x2="{68 + len(title)*12.2:.0f}" y2="47" stroke="{col}" stroke-width="2"/>',
+         t(w - 16, 33, f"// {idx:02d}", 12, MUTED, anchor="end")]
+    save(name, w, h, "".join(b))
+
+
+# ─────────────────────────── LINKS ───────────────────────────
+LINKS = [
+    ("linkedin", "LinkedIn", "in/aneesh-venkatesha-rao"),
+    ("portfolio", "Portfolio", "aneesh.codes"),
+    ("email", "Email", "aneeshvrao2017@gmail.com"),
+    ("uktam", "Uktam.ai", "Google Play"),
+]
+
+
+def links():
+    w, h = 205, 64
+    for key, label, sub in LINKS:
+        b = [f'<rect x="1" y="1" width="{w-6}" height="{h-2}" rx="7" fill="{PANEL}" stroke="{GRID_MAJOR}"/>',
+             f'<rect x="1" y="1" width="4" height="{h-2}" rx="2" fill="{CH2 if key=="uktam" else CH1}"/>',
+             t(18, 28, label, 15, TEXT, "bold"),
+             t(18, 48, sub if len(sub) <= 25 else sub[:24] + "…", 11, MUTED),
+             t(w - 20, 28, "↗", 15, CH1 if key != "uktam" else CH2, anchor="end")]
+        save(f"links/{key}", w, h, "".join(b))
+
+
+# ─────────────────────────── READOUTS ───────────────────────────
+READOUTS = [
+    ("UKTAM.AI", "9 langs", "72 pairs · 0 network calls"),
+    ("YC × SYMPHONY", "Top 50", "of 2,000+ voice AI entries"),
+    ("SIH 2025", "1 / 1,360", "Grand Finale teams"),
+    ("CONTEXTCRAFT", "80% hit", "at 3.88 s P50 latency"),
+]
+
+
+def readouts():
+    w, h = W, 120
+    css = ".fade{animation-duration:.5s}"
+    b = [frame(w, h)]
+    cw = (w - 40) / 4
+    for i, (lab, val, sub) in enumerate(READOUTS):
+        x = 20 + i * cw
+        col = CH1 if i % 2 == 0 else CH2
+        b.append(f'<g class="fade" style="animation-delay:{.15*i:.2f}s">')
+        if i:
+            b.append(f'<line x1="{x}" y1="22" x2="{x}" y2="{h-22}" stroke="{GRID_MAJOR}" stroke-dasharray="2 3"/>')
+        b.append(t(x + 16, 38, lab, 11, MUTED, extra='letter-spacing="1.5"'))
+        b.append(t(x + 16, 72, val, 26, col, "bold", extra='filter="url(#glow)"'))
+        b.append(t(x + 16, 96, sub, 11, TEXT))
+        b.append("</g>")
+    save("readouts", w, h, "".join(b), css)
+
+
+# ─────────────────────────── PROJECT CARDS ───────────────────────────
+CARDS = [
+    ("uktam", "Uktam.ai", "LIVE ON GOOGLE PLAY", 2,
+     "Real-time speech-to-speech translation between 9 Indian languages, running fully on the phone. Works with no internet. I co-founded it, built the website and own Android QA; now porting to iOS.",
+     "Sherpa-ONNX · llama.cpp · Android · SwiftUI"),
+    ("contextcraft", "ContextCraft", "ON PYPI · SOLO", 1,
+     "Code search that understands structure: tree-sitter chunks, pgvector + BM25 fused with RRF, Cohere reranking and 1-hop dependency expansion. 80% hit rate at 3.88 s P50.",
+     "Python · FastAPI · PostgreSQL · Next.js"),
+    ("riskmesh", "RiskMesh", "RAZORPAY AI BUILDATHON", 2,
+     "Finds coordinated payment-abuse rings and hands them to an analyst. Graph features, XGBoost and GraphSAGE, scored on a benchmark built so labels never leak.",
+     "Python · FastAPI · XGBoost · React"),
+    ("humanify", "Humanify", "LIVE SAAS", 1,
+     "Rewrites AI-generated text so it reads naturally. Shipped with auth, a paid Pro tier through Razorpay, and a test suite.",
+     "Next.js · TypeScript · Supabase · Razorpay"),
+    ("hearing-aid", "Real-Time Hearing Aid", "DSP LAB · TI C6748", 1,
+     "48 kHz hearing aid with a 5-band multirate filter bank and an FFT-256 overlap-add mode. Board output matches the Python reference within 2e-5, at 10.5% CPU.",
+     "C · Code Composer Studio · Python · MATLAB"),
+    ("bayesian-imc", "Bayesian IMC Core", "DCD LAB · VERILOG", 2,
+     "In-memory Bayesian inference in RTL: SRAM weight lookup, LFSR sampling and a Kogge-Stone popcount, giving an 8-sample posterior mean and a confidence score.",
+     "Verilog · Xilinx Vivado"),
+]
+
+
+def cards():
+    w, h = 415, 232
+    for key, title, tag, ch, desc, tech in CARDS:
+        col = CH1 if ch == 1 else CH2
+        b = [f'<rect x="4" y="4" width="{w-12}" height="{h-12}" rx="9" fill="{BG}"/>',
+             f'<rect x="4" y="4" width="{w-12}" height="{h-12}" rx="9" fill="url(#minor)" opacity=".6"/>',
+             f'<rect x="4.5" y="4.5" width="{w-13}" height="{h-13}" rx="9" fill="none" stroke="{GRID_MAJOR}"/>',
+             f'<path d="M4.5 40 V13.5 Q4.5 4.5 13.5 4.5 H40" fill="none" stroke="{col}" stroke-width="2"/>',
+             t(24, 40, title, 19, col, "bold", extra='filter="url(#glow)"'),
+             t(w - 28, 40, "↗", 17, col, anchor="end")]
+        tw = len(tag) * 7.0 + 20
+        b.append(f'<rect x="24" y="52" width="{tw:.0f}" height="22" rx="3" fill="none" stroke="{col}" stroke-opacity=".7"/>')
+        b.append(t(34, 67, tag, 11, col, extra='letter-spacing="1.2"'))
+        for i, line in enumerate(wrap(desc, 52)[:5]):
+            b.append(t(24, 98 + i * 19, line, 12.5, TEXT))
+        b.append(f'<line x1="24" y1="{h-44}" x2="{w-28}" y2="{h-44}" stroke="{GRID_MAJOR}" stroke-dasharray="2 3"/>')
+        b.append(t(24, h - 22, tech, 11.5, MUTED))
+        save(f"card-{key}", w, h, "".join(b))
+
+
+# ─────────────────────────── STACK ───────────────────────────
+STACK = [
+    ("languages", ["Python", "TypeScript", "JavaScript", "C++", "C", "Go", "SQL", "Verilog"]),
+    ("ai / ml", ["PyTorch", "LangChain", "RAG", "pgvector", "XGBoost", "Sherpa-ONNX"]),
+    ("backend", ["FastAPI", "Node.js", "PostgreSQL", "Redis", "Docker", "AWS"]),
+    ("frontend", ["React", "Next.js", "Tailwind CSS", "Supabase"]),
+    ("hardware", ["Vivado", "Vitis HLS", "TI C6748 / CCS", "MATLAB", "FPGA"]),
+]
+
+
+def stack():
+    w = W
+    row_h = 42
+    h = 40 + row_h * len(STACK) + 10
+    b = [frame(w, h)]
+    for r, (lab, items) in enumerate(STACK):
+        y = 34 + r * row_h
+        col = CH1 if r % 2 == 0 else CH2
+        b.append(t(24, y + 20, lab, 12, MUTED))
+        b.append(t(118, y + 20, "›", 14, col))
+        x = 138
+        for it in items:
+            bw = len(it) * 7.6 + 22
+            b.append(f'<rect x="{x}" y="{y+3}" width="{bw:.0f}" height="26" rx="4" fill="{PANEL}" stroke="{col}" stroke-opacity=".55"/>')
+            b.append(t(x + bw / 2, y + 21, it, 12.5, TEXT, anchor="middle"))
+            x += bw + 8
+    save("stack", w, h, "".join(b))
+
+
+# ─────────────────────────── FOOTER ───────────────────────────
+def footer():
+    w, h = W, 110
+    css = ".flat{stroke-dasharray:900;stroke-dashoffset:900;animation:sweep 2.4s ease-out forwards}@keyframes sweep{to{stroke-dashoffset:0}}"
+    path = speech_wave(30, w * 0.55, 62, 22, seed=2.1, n=220)
+    b = [frame(w, h),
+         f'<path d="{path}" fill="none" stroke="{CH2}" stroke-width="1.4" filter="url(#glow)" class="flat"/>',
+         f'<line x1="{w*0.55:.0f}" y1="62" x2="{w-30}" y2="62" stroke="{CH2}" stroke-width="1.4" stroke-opacity=".8"/>',
+         t(w - 30, 40, "your voice shouldn't depend on a signal", 13, TEXT, anchor="end"),
+         t(w - 30, 92, "END OF TRANSMISSION", 11, MUTED, anchor="end", extra='letter-spacing="2"')]
+    save("footer", w, h, "".join(b), css)
+
+
+if __name__ == "__main__":
+    header()
+    for i, (n, ttl, ch) in enumerate([("h-links", "links", 2), ("h-signal", "signal readout", 1),
+                                      ("h-projects", "projects", 2), ("h-stack", "stack", 1)], start=1):
+        section(n, ttl, ch, i)
+    links()
+    readouts()
+    cards()
+    stack()
+    footer()
+    print("assets written to", OUT)
