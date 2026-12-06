@@ -88,20 +88,32 @@ def wave_path(pts, dx=0):
     return "M" + " L".join(f"{x + dx:.1f},{y:.0f}" if False else f"{x + dx:.0f},{y:.1f}" for x, y in pts)
 
 
-def scrolling_trace(clip_id, x0, x1, yc, amp, color, secs, bursts=3, seed=0.0):
-    """A trace that scrolls left forever inside [x0, x1]. One period is defined once and reused."""
-    L = x1 - x0
-    d = wave_path(loop_wave(L, yc, amp, bursts, seed), x0)
-    pid = f"{clip_id}w"
-    anim = "" if PREVIEW else (f'<animateTransform attributeName="transform" type="translate" '
-                               f'from="0 0" to="{-L:.1f} 0" dur="{secs}s" repeatCount="indefinite"/>')
-    copies = "".join(
-        f'<use href="#{pid}" xlink:href="#{pid}" x="{k * L:.1f}" stroke-opacity=".16" stroke-width="5"/>'
-        f'<use href="#{pid}" xlink:href="#{pid}" x="{k * L:.1f}" stroke-width="1.6" filter="url(#glow)"/>'
-        for k in (0, 1))
-    return (f'<defs><path id="{pid}" d="{d}"/></defs>'
-            f'<clipPath id="{clip_id}"><rect x="{x0}" y="{yc-amp-10}" width="{L}" height="{2*amp+20}"/></clipPath>'
-            f'<g clip-path="url(#{clip_id})"><g fill="none" stroke="{color}">{copies}{anim}</g></g>')
+def beam_trace(tid, x0, x1, yc, amp, color, secs, bursts=3, seed=0.0, ghost=True):
+    """Oscilloscope beam: a bright dot sweeps left to right drawing the wave behind it,
+    the previous sweep fades out like phosphor, and it repeats forever."""
+    d = wave_path(loop_wave(x1 - x0, yc, amp, bursts, seed), x0)
+    pid = f"{tid}w"
+    out = [f'<defs><path id="{pid}" d="{d}" pathLength="1"/></defs>']
+    if PREVIEW:
+        return (out[0] + f'<g fill="none" stroke="{color}">'
+                f'<use href="#{pid}" xlink:href="#{pid}" stroke-opacity=".16" stroke-width="5"/>'
+                f'<use href="#{pid}" xlink:href="#{pid}" stroke-width="1.6" filter="url(#glow)"/></g>'
+                f'<circle cx="{x1}" cy="{yc}" r="3.5" fill="#eafff2" filter="url(#glow)"/>')
+    draw = (f'<animate attributeName="stroke-dashoffset" values="1;0" dur="{secs}s" '
+            f'repeatCount="indefinite" calcMode="linear"/>')
+    g = [f'<g fill="none" stroke="{color}">']
+    if ghost:  # last sweep, fading out while the new one is drawn
+        g.append(f'<use href="#{pid}" xlink:href="#{pid}" stroke-width="1.4" stroke-opacity="0">'
+                 f'<animate attributeName="stroke-opacity" values=".45;0" dur="{secs}s" repeatCount="indefinite"/></use>')
+    g.append(f'<use href="#{pid}" xlink:href="#{pid}" stroke-opacity=".16" stroke-width="5" '
+             f'stroke-dasharray="1 1" stroke-dashoffset="1">{draw}</use>')
+    g.append(f'<use href="#{pid}" xlink:href="#{pid}" stroke-width="1.6" filter="url(#glow)" '
+             f'stroke-dasharray="1 1" stroke-dashoffset="1">{draw}</use>')
+    g.append('</g>')
+    dot = (f'<circle r="3.5" fill="#eafff2" filter="url(#glow)">'
+           f'<animateMotion dur="{secs}s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1" keyTimes="0;1">'
+           f'<mpath href="#{pid}" xlink:href="#{pid}"/></animateMotion></circle>')
+    return "".join(out + g) + dot
 
 
 # character width budget: GitHub renders these with whatever monospace the viewer has,
@@ -148,7 +160,7 @@ def header():
         b.append(f'<g class="fade {d}">{t(44, y, ">>", 14, CH2)}{t(72, y, s, 14, TEXT)}</g>')
     b.append(f'<rect x="44" y="{152 + 3*24 - 13}" width="9" height="16" fill="{CH1}" class="blink"/>')
     # trace: scrolls forever
-    b.append(scrolling_trace("hclip", 20, w - 20, h - 92, 46, CH1, 9, bursts=3, seed=1.3))
+    b.append(beam_trace("hb", 24, w - 24, h - 92, 46, CH1, 7, bursts=3, seed=1.3))
     # measurement bar
     b.append(f'<line x1="1" y1="{h-30}" x2="{w-1}" y2="{h-30}" stroke="{GRID_MAJOR}"/>')
     b.append(t(18, h - 11, "speech in, translation out, all on the phone", 11, MUTED, extra='letter-spacing="1"'))
@@ -313,16 +325,19 @@ def stack():
 
 # ─────────────────────────── FOOTER ───────────────────────────
 def footer():
-    w, h = W, 190
+    w = W
+    top, bar, pad, bh = 31, 30, 14, 74
+    h = top + pad + bh + pad + bar
+    yc = top + pad + bh / 2
     b = [frame(w, h, "CH1 + CH2 · OPEN CHANNEL", "LISTENING")]
-    b.append(scrolling_trace("f1", 20, w - 20, 112, 34, CH1, 11, bursts=3, seed=0.4))
-    b.append(scrolling_trace("f2", 20, w - 20, 112, 22, CH2, 7, bursts=2, seed=2.1))
-    bw, bh = 560, 74
-    bx, by = (w - bw) / 2, 112 - bh / 2
-    b.append(f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" rx="8" fill="{BG}" fill-opacity=".92" stroke="{GRID_MAJOR}"/>')
+    b.append(beam_trace("f1", 24, w - 24, yc, 34, CH1, 7, bursts=3, seed=0.4))
+    b.append(beam_trace("f2", 24, w - 24, yc, 20, CH2, 5, bursts=2, seed=2.1, ghost=False))
+    bw = 560
+    bx, by = (w - bw) / 2, yc - bh / 2
+    b.append(f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" rx="8" fill="{BG}" fill-opacity=".94" stroke="{GRID_MAJOR}"/>')
     b.append(t(w / 2, by + 30, "Building something in voice AI, edge AI or dev tools?", 14, TEXT, "bold", anchor="middle"))
     b.append(t(w / 2, by + 54, "I'd like to hear about it: aneeshvrao2017@gmail.com", 12, CH1, anchor="middle"))
-    b.append(f'<line x1="1" y1="{h-30}" x2="{w-1}" y2="{h-30}" stroke="{GRID_MAJOR}"/>')
+    b.append(f'<line x1="1" y1="{h-bar}" x2="{w-1}" y2="{h-bar}" stroke="{GRID_MAJOR}"/>')
     b.append(t(18, h - 11, "your voice shouldn't depend on a signal", 11, MUTED, extra='letter-spacing="1"'))
     b.append(t(w - 18, h - 11, "aneesh.codes", 11, CH2, anchor="end", extra='letter-spacing="1"'))
     save("footer", w, h, "".join(b))
