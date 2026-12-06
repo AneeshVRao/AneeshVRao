@@ -88,31 +88,39 @@ def wave_path(pts, dx=0):
     return "M" + " L".join(f"{x + dx:.1f},{y:.0f}" if False else f"{x + dx:.0f},{y:.1f}" for x, y in pts)
 
 
-def beam_trace(tid, x0, x1, yc, amp, color, secs, bursts=3, seed=0.0, ghost=True):
-    """Oscilloscope beam: a bright dot sweeps left to right drawing the wave behind it,
-    the previous sweep fades out like phosphor, and it repeats forever."""
+def beam_trace(tid, x0, x1, yc, amp, color, secs, bursts=3, seed=0.0, ghost=None):
+    """Oscilloscope beam: a bright dot draws the wave and the line fades out behind it like
+    phosphor, so nothing is shown ahead of the dot. Repeats forever."""
     d = wave_path(loop_wave(x1 - x0, yc, amp, bursts, seed), x0)
     pid = f"{tid}w"
     out = [f'<defs><path id="{pid}" d="{d}" pathLength="1"/></defs>']
+    # (trail length as a fraction of the sweep, opacity, width, glow)
+    layers = [(0.70, .10, 1.6, False), (0.45, .22, 1.6, False), (0.25, .45, 1.6, False),
+              (0.12, 1.0, 1.7, True), (0.12, .18, 6, False)]
+    tail = max(a for a, *_ in layers)
     if PREVIEW:
-        return (out[0] + f'<g fill="none" stroke="{color}">'
-                f'<use href="#{pid}" xlink:href="#{pid}" stroke-opacity=".16" stroke-width="5"/>'
-                f'<use href="#{pid}" xlink:href="#{pid}" stroke-width="1.6" filter="url(#glow)"/></g>'
-                f'<circle cx="{x1}" cy="{yc}" r="3.5" fill="#eafff2" filter="url(#glow)"/>')
-    draw = (f'<animate attributeName="stroke-dashoffset" values="1;0" dur="{secs}s" '
-            f'repeatCount="indefinite" calcMode="linear"/>')
+        g = [f'<g fill="none" stroke="{color}">']
+        for a_, op, sw, glow in layers:
+            g.append(f'<use href="#{pid}" xlink:href="#{pid}" stroke-opacity="{op}" stroke-width="{sw}" '
+                     f'stroke-dasharray="{a_} 3" stroke-dashoffset="{a_ - 0.8:.3f}"'
+                     f'{" filter=\"url(#glow)\"" if glow else ""}/>')
+        g.append('</g>')
+        # dot at 80% of the sweep for the still preview
+        return out[0] + "".join(g)
     g = [f'<g fill="none" stroke="{color}">']
-    if ghost:  # last sweep, fading out while the new one is drawn
-        g.append(f'<use href="#{pid}" xlink:href="#{pid}" stroke-width="1.4" stroke-opacity="0">'
-                 f'<animate attributeName="stroke-opacity" values=".45;0" dur="{secs}s" repeatCount="indefinite"/></use>')
-    g.append(f'<use href="#{pid}" xlink:href="#{pid}" stroke-opacity=".16" stroke-width="5" '
-             f'stroke-dasharray="1 1" stroke-dashoffset="1">{draw}</use>')
-    g.append(f'<use href="#{pid}" xlink:href="#{pid}" stroke-width="1.6" filter="url(#glow)" '
-             f'stroke-dasharray="1 1" stroke-dashoffset="1">{draw}</use>')
+    for a_, op, sw, glow in layers:
+        # head position p runs 0 -> 1 + tail so the tail drains off the end; offset = a - p
+        g.append(f'<use href="#{pid}" xlink:href="#{pid}" stroke-opacity="{op}" stroke-width="{sw}" '
+                 f'stroke-dasharray="{a_} 3" stroke-dashoffset="{a_}"{" filter=\"url(#glow)\"" if glow else ""}>'
+                 f'<animate attributeName="stroke-dashoffset" values="{a_};{a_ - 1 - tail:.3f}" dur="{secs}s" '
+                 f'repeatCount="indefinite" calcMode="linear"/></use>')
     g.append('</g>')
+    k = 1 / (1 + tail)  # fraction of the cycle the dot spends on screen
     dot = (f'<circle r="3.5" fill="#eafff2" filter="url(#glow)">'
-           f'<animateMotion dur="{secs}s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1" keyTimes="0;1">'
-           f'<mpath href="#{pid}" xlink:href="#{pid}"/></animateMotion></circle>')
+           f'<animateMotion dur="{secs}s" repeatCount="indefinite" calcMode="linear" '
+           f'keyPoints="0;1;1" keyTimes="0;{k:.4f};1"><mpath href="#{pid}" xlink:href="#{pid}"/></animateMotion>'
+           f'<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;{k-0.001:.4f};{k:.4f};1" '
+           f'dur="{secs}s" repeatCount="indefinite"/></circle>')
     return "".join(out + g) + dot
 
 
@@ -160,7 +168,7 @@ def header():
         b.append(f'<g class="fade {d}">{t(44, y, ">>", 14, CH2)}{t(72, y, s, 14, TEXT)}</g>')
     b.append(f'<rect x="44" y="{152 + 3*24 - 13}" width="9" height="16" fill="{CH1}" class="blink"/>')
     # trace: scrolls forever
-    b.append(beam_trace("hb", 24, w - 24, h - 92, 46, CH1, 7, bursts=3, seed=1.3))
+    b.append(beam_trace("hb", 24, w - 24, h - 92, 46, CH1, 8, bursts=3, seed=1.3))
     # measurement bar
     b.append(f'<line x1="1" y1="{h-30}" x2="{w-1}" y2="{h-30}" stroke="{GRID_MAJOR}"/>')
     b.append(t(18, h - 11, "speech in, translation out, all on the phone", 11, MUTED, extra='letter-spacing="1"'))
@@ -330,8 +338,8 @@ def footer():
     h = top + pad + bh + pad + bar
     yc = top + pad + bh / 2
     b = [frame(w, h, "CH1 + CH2 · OPEN CHANNEL", "LISTENING")]
-    b.append(beam_trace("f1", 24, w - 24, yc, 34, CH1, 7, bursts=3, seed=0.4))
-    b.append(beam_trace("f2", 24, w - 24, yc, 20, CH2, 5, bursts=2, seed=2.1, ghost=False))
+    b.append(beam_trace("f1", 24, w - 24, yc, 34, CH1, 8, bursts=3, seed=0.4))
+    b.append(beam_trace("f2", 24, w - 24, yc, 20, CH2, 5, bursts=2, seed=2.1))
     bw = 560
     bx, by = (w - bw) / 2, yc - bh / 2
     b.append(f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" rx="8" fill="{BG}" fill-opacity=".94" stroke="{GRID_MAJOR}"/>')
