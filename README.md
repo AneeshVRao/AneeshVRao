@@ -12,7 +12,7 @@
 
 <p align="center">
 <img src="./assets/h-signal.svg" width="100%" alt="Signal readout">
-<img src="./assets/readouts.svg" width="100%" alt="Uktam.ai works in 9 languages and 72 language pairs, fully offline. Top 50 of 2,000+ entries at the Y Combinator × Symphony voice AI buildathon. One of 1,360 finalist teams at Smart India Hackathon 2025. ContextCraft finds the right source 80% of the time at 3.88 s P50 latency.">
+<img src="./assets/readouts.svg" width="100%" alt="Uktam.ai: an offline Indic speech pipeline in 9 languages. Top 50 of 2,000+ entries at the Y Combinator × Symphony voice AI buildathon. One of 1,360 finalist teams at Smart India Hackathon 2025. ContextCraft finds the right source 80% of the time at 3.88 s P50 latency.">
 </p>
 
 <p align="center">
@@ -33,5 +33,5 @@
 </p>
 
 <p align="center">
-<img src="./assets/footer.svg" width="100%" alt="Your voice shouldn't depend on a signal.">
+<a href="mailto:aneeshvrao2017@gmail.com"><img src="./assets/footer.svg" width="100%" alt="Building something in voice AI, edge AI or dev tools? I'd like to hear about it: aneeshvrao2017@gmail.com"></a>
 </p>
