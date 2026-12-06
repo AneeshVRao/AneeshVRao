@@ -45,7 +45,7 @@ def save(name, w, h, body, css=""):
     else:
         base = BASE_CSS
     os.makedirs(os.path.dirname(f"{OUT}/{name}") or OUT, exist_ok=True)
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
            f'font-family="{FONT}"><style>{base}{css}</style>{DEFS}{body}</svg>')
     with open(f"{OUT}/{name}.svg", "w", encoding="utf-8") as f:
         f.write(svg)
@@ -65,13 +65,15 @@ def frame(w, h, label_l="", label_r="", dot=True):
         out.append(f'<rect x="1" y="1" width="{w-2}" height="30" rx="9" fill="{PANEL}"/>')
         out.append(f'<line x1="1" y1="31" x2="{w-1}" y2="31" stroke="{GRID_MAJOR}"/>')
         out.append(t(18, 21, label_l, 11, MUTED, extra='letter-spacing="1.5"'))
-        if dot:
-            out.append(f'<circle cx="{w-18-len(label_r)*7.1-14}" cy="16" r="4" fill="{CH1}" class="pulse"/>')
-        out.append(t(w - 18, 21, label_r, 11, MUTED, anchor="end", extra='letter-spacing="1.5"'))
+        if label_r:
+            lx = w - 18 - text_w(label_r, 11, 1.5)
+            if dot:
+                out.append(f'<circle cx="{lx-14:.0f}" cy="16" r="4" fill="{CH1}" class="pulse"/>')
+            out.append(t(f"{lx:.0f}", 21, label_r, 11, MUTED, extra='letter-spacing="1.5"'))
     return "".join(out)
 
 
-def loop_wave(length, yc, amp, bursts=3, seed=0.0, n=900):
+def loop_wave(length, yc, amp, bursts=3, seed=0.0, n=700):
     """One seamless period of a speech-like signal over `length` px; tile it twice and scroll."""
     pts = []
     for i in range(n + 1):
@@ -83,30 +85,32 @@ def loop_wave(length, yc, amp, bursts=3, seed=0.0, n=900):
 
 
 def wave_path(pts, dx=0):
-    return "M" + " L".join(f"{x + dx:.1f},{y:.1f}" for x, y in pts)
+    return "M" + " L".join(f"{x + dx:.1f},{y:.0f}" if False else f"{x + dx:.0f},{y:.1f}" for x, y in pts)
 
 
 def scrolling_trace(clip_id, x0, x1, yc, amp, color, secs, bursts=3, seed=0.0):
-    """A trace that scrolls left forever inside [x0, x1]."""
+    """A trace that scrolls left forever inside [x0, x1]. One period is defined once and reused."""
     L = x1 - x0
-    pts = loop_wave(L, yc, amp, bursts, seed)
-    d = wave_path(pts, x0) + " " + wave_path(pts, x0 + L).replace("M", "L", 1)
+    d = wave_path(loop_wave(L, yc, amp, bursts, seed), x0)
+    pid = f"{clip_id}w"
     anim = "" if PREVIEW else (f'<animateTransform attributeName="transform" type="translate" '
                                f'from="0 0" to="{-L:.1f} 0" dur="{secs}s" repeatCount="indefinite"/>')
-    return (f'<clipPath id="{clip_id}"><rect x="{x0}" y="{yc-amp-10}" width="{L}" height="{2*amp+20}"/></clipPath>'
-            f'<g clip-path="url(#{clip_id})"><g>'
-            f'<path d="{d}" fill="none" stroke="{color}" stroke-opacity=".16" stroke-width="5"/>'
-            f'<path d="{d}" fill="none" stroke="{color}" stroke-width="1.6" filter="url(#glow)"/>'
-            f'{anim}</g></g>')
+    copies = "".join(
+        f'<use href="#{pid}" xlink:href="#{pid}" x="{k * L:.1f}" stroke-opacity=".16" stroke-width="5"/>'
+        f'<use href="#{pid}" xlink:href="#{pid}" x="{k * L:.1f}" stroke-width="1.6" filter="url(#glow)"/>'
+        for k in (0, 1))
+    return (f'<defs><path id="{pid}" d="{d}"/></defs>'
+            f'<clipPath id="{clip_id}"><rect x="{x0}" y="{yc-amp-10}" width="{L}" height="{2*amp+20}"/></clipPath>'
+            f'<g clip-path="url(#{clip_id})"><g fill="none" stroke="{color}">{copies}{anim}</g></g>')
 
 
 # character width budget: GitHub renders these with whatever monospace the viewer has,
 # and some are wider than the preview font, so size everything for 0.66em per character.
-CW = 0.66
+CW = 0.68
 
 
-def text_w(s, size):
-    return len(s) * size * CW
+def text_w(s, size, ls=0.0):
+    return len(s) * (size * CW + ls)
 
 
 def wrap(s, width):
@@ -124,7 +128,7 @@ def wrap(s, width):
 
 # ─────────────────────────── HEADER ───────────────────────────
 def header():
-    w, h = W, 360
+    w, h = W, 390
     css = """
 .d1{animation-delay:.2s}.d2{animation-delay:.5s}.d3{animation-delay:.8s}.d4{animation-delay:1.1s}.d5{animation-delay:1.4s}
 """
@@ -144,7 +148,7 @@ def header():
         b.append(f'<g class="fade {d}">{t(44, y, ">>", 14, CH2)}{t(72, y, s, 14, TEXT)}</g>')
     b.append(f'<rect x="44" y="{152 + 3*24 - 13}" width="9" height="16" fill="{CH1}" class="blink"/>')
     # trace: scrolls forever
-    b.append(scrolling_trace("hclip", 20, w - 20, h - 92, 50, CH1, 9, bursts=3, seed=1.3))
+    b.append(scrolling_trace("hclip", 20, w - 20, h - 92, 46, CH1, 9, bursts=3, seed=1.3))
     # measurement bar
     b.append(f'<line x1="1" y1="{h-30}" x2="{w-1}" y2="{h-30}" stroke="{GRID_MAJOR}"/>')
     b.append(t(18, h - 11, "speech in, translation out, all on the phone", 11, MUTED, extra='letter-spacing="1"'))
@@ -161,7 +165,7 @@ def section(name, title, ch, idx):
          t(34, 32, f"CH{ch}", 12, BG, "bold", anchor="middle"),
          t(68, 33, title, 20, TEXT, "bold"),
          f'<line x1="14" y1="47" x2="{w-14}" y2="47" stroke="{GRID_MAJOR}"/>',
-         f'<line x1="14" y1="47" x2="{68 + len(title)*12.2:.0f}" y2="47" stroke="{col}" stroke-width="2"/>',
+         f'<line x1="14" y1="47" x2="{68 + text_w(title, 20):.0f}" y2="47" stroke="{col}" stroke-width="2"/>',
          t(w - 16, 33, f"// {idx:02d}", 12, MUTED, anchor="end")]
     save(name, w, h, "".join(b))
 
@@ -188,7 +192,7 @@ def links():
 
 # ─────────────────────────── READOUTS ───────────────────────────
 READOUTS = [
-    ("UKTAM.AI", "9 langs", "72 pairs, fully offline"),
+    ("UKTAM.AI", "9 langs", "offline Indic speech pipeline"),
     ("YC × SYMPHONY", "Top 50", "of 2,000+ voice AI entries"),
     ("SIH 2025", "1 / 1,360", "finalist teams"),
     ("CONTEXTCRAFT", "80% hit", "at 3.88 s P50 latency"),
@@ -196,7 +200,7 @@ READOUTS = [
 
 
 def readouts():
-    w, h = W, 120
+    w, h = W, 138
     css = ".fade{animation-duration:.5s}"
     b = [frame(w, h)]
     cw = (w - 40) / 4
@@ -208,7 +212,9 @@ def readouts():
             b.append(f'<line x1="{x}" y1="22" x2="{x}" y2="{h-22}" stroke="{GRID_MAJOR}" stroke-dasharray="2 3"/>')
         b.append(t(x + 16, 38, lab, 11, MUTED, extra='letter-spacing="1.5"'))
         b.append(t(x + 16, 72, val, 26, col, "bold", extra='filter="url(#glow)"'))
-        b.append(t(x + 16, 96, sub, 11, TEXT))
+        per = int((cw - 26) / (11 * CW))
+        for j, ln in enumerate(wrap(sub, per)[:2]):
+            b.append(t(x + 16, 96 + j * 16, ln, 11, TEXT))
         b.append("</g>")
     save("readouts", w, h, "".join(b), css)
 
@@ -247,7 +253,7 @@ LINKED = {"uktam", "contextcraft", "humanify", "riskmesh", "dev-saarathi", "hear
 
 
 def cards():
-    w, h = 415, 236
+    w, h = 415, 250
     for key, title, tag, ch, desc, tech in CARDS:
         col = CH1 if ch == 1 else CH2
         b = [f'<rect x="4" y="4" width="{w-12}" height="{h-12}" rx="9" fill="{BG}"/>',
@@ -256,10 +262,10 @@ def cards():
              f'<path d="M4.5 40 V13.5 Q4.5 4.5 13.5 4.5 H40" fill="none" stroke="{col}" stroke-width="2"/>',
              t(24, 40, title, 19, col, "bold", extra='filter="url(#glow)"'),
              t(w - 28, 40, "↗" if key in LINKED else "", 17, col, anchor="end")]
-        tw = text_w(tag, 11) + 24
+        tw = text_w(tag, 11, 1.2) + 24
         b.append(f'<rect x="24" y="52" width="{tw:.0f}" height="22" rx="3" fill="none" stroke="{col}" stroke-opacity=".7"/>')
         b.append(t(34, 67, tag, 11, col, extra='letter-spacing="1.2"'))
-        per_line = int((w - 24 - 30) / (12.5 * CW))
+        per_line = int((w - 24 - 40) / (12.5 * CW))
         lines = wrap(desc, per_line)
         assert len(lines) <= 5, (key, len(lines))
         for i, line in enumerate(lines):
@@ -281,33 +287,45 @@ STACK = [
 
 def stack():
     w = W
-    row_h = 42
-    h = 40 + row_h * len(STACK) + 10
-    b = [frame(w, h)]
+    x_start, x_max, chip_h, line_gap = 138, W - 24, 26, 34
+    layout, y = [], 34
     for r, (lab, items) in enumerate(STACK):
-        y = 34 + r * row_h
-        col = CH1 if r % 2 == 0 else CH2
-        b.append(t(24, y + 20, lab, 12, MUTED))
-        b.append(t(118, y + 20, "›", 14, col))
-        x = 138
+        x, rows, placed = x_start, 1, []
         for it in items:
             bw = text_w(it, 12.5) + 22
-            b.append(f'<rect x="{x}" y="{y+3}" width="{bw:.0f}" height="26" rx="4" fill="{PANEL}" stroke="{col}" stroke-opacity=".55"/>')
-            b.append(t(x + bw / 2, y + 21, it, 12.5, TEXT, anchor="middle"))
+            if x + bw > x_max:
+                x, rows = x_start, rows + 1
+            placed.append((it, x, y + (rows - 1) * line_gap, bw))
             x += bw + 10
+        layout.append((r, lab, y, placed))
+        y += rows * line_gap + 8
+    h = y + 18
+    b = [frame(w, h)]
+    for r, lab, y0, placed in layout:
+        col = CH1 if r % 2 == 0 else CH2
+        b.append(t(24, y0 + 21, lab, 12, MUTED))
+        b.append(t(118, y0 + 21, "›", 14, col))
+        for it, x, yy, bw in placed:
+            b.append(f'<rect x="{x:.0f}" y="{yy+3}" width="{bw:.0f}" height="{chip_h}" rx="4" fill="{PANEL}" stroke="{col}" stroke-opacity=".55"/>')
+            b.append(t(f"{x + bw / 2:.0f}", yy + 21, it, 12.5, TEXT, anchor="middle"))
     save("stack", w, h, "".join(b))
 
 
 # ─────────────────────────── FOOTER ───────────────────────────
 def footer():
-    w, h = W, 110
-    css = ""
-    b = [frame(w, h),
-         scrolling_trace("fclip", 24, 440, 62, 22, CH2, 7, bursts=2, seed=2.1),
-         f'<line x1="440" y1="62" x2="{w-30}" y2="62" stroke="{CH2}" stroke-width="1.4" stroke-opacity=".8"/>',
-         t(w - 30, 40, "your voice shouldn't depend on a signal", 13, TEXT, anchor="end"),
-         t(w - 30, 92, "END OF TRANSMISSION", 11, MUTED, anchor="end", extra='letter-spacing="2"')]
-    save("footer", w, h, "".join(b), css)
+    w, h = W, 190
+    b = [frame(w, h, "CH1 + CH2 · OPEN CHANNEL", "LISTENING")]
+    b.append(scrolling_trace("f1", 20, w - 20, 112, 34, CH1, 11, bursts=3, seed=0.4))
+    b.append(scrolling_trace("f2", 20, w - 20, 112, 22, CH2, 7, bursts=2, seed=2.1))
+    bw, bh = 560, 74
+    bx, by = (w - bw) / 2, 112 - bh / 2
+    b.append(f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" rx="8" fill="{BG}" fill-opacity=".92" stroke="{GRID_MAJOR}"/>')
+    b.append(t(w / 2, by + 30, "Building something in voice AI, edge AI or dev tools?", 14, TEXT, "bold", anchor="middle"))
+    b.append(t(w / 2, by + 54, "I'd like to hear about it: aneeshvrao2017@gmail.com", 12, CH1, anchor="middle"))
+    b.append(f'<line x1="1" y1="{h-30}" x2="{w-1}" y2="{h-30}" stroke="{GRID_MAJOR}"/>')
+    b.append(t(18, h - 11, "your voice shouldn't depend on a signal", 11, MUTED, extra='letter-spacing="1"'))
+    b.append(t(w - 18, h - 11, "aneesh.codes", 11, CH2, anchor="end", extra='letter-spacing="1"'))
+    save("footer", w, h, "".join(b))
 
 
 if __name__ == "__main__":
